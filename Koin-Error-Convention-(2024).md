@@ -96,20 +96,20 @@ function createKoinErrorFromAxiosError(error: AxiosError<KoinError>): KoinError 
 //각각의 client에서 에러 검증 로직을 추가합니다.
 client.interceptors.response.use(
   (response) => response,
-  async (error) => createKoinErrorFromAxiosError(error),
+  async (error) => { throw createKoinErrorFromAxiosError(error) },
 );
 
 accessClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     ...
-    return createKoinErrorFromAxiosError(error);
+    throw createKoinErrorFromAxiosError(error);
   },
 );
 
 multipartClient.interceptors.response.use(
   (response) => response,
-  async (error) => createKoinErrorFromAxiosError(error),
+  async (error) => { throw createKoinErrorFromAxiosError(error) },
 );
 ```
 
