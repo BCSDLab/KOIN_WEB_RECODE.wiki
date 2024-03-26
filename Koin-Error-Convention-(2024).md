@@ -38,7 +38,7 @@ interface AxiosError<T = any, D = any> extends Error {
 private isAxiosErrorWithResponseData(error: AxiosError<KoinError>) {
     const { response } = error;
     return response?.status !== undefined
-    && response.data?.code !== undefined
+    && response.data.code !== undefined
     && response.data.message !== undefined;
   }
 ```
