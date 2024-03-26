@@ -31,7 +31,9 @@ interface AxiosError<T = any, D = any> extends Error {
 - 서버에서 내려주는 코인 에러 객체는 `response` 값인 `AxiosResponse`에 들어가게 되며 실제로 이 값이 있는지 확인하는 로직이 필요합니다.
 - 또한, 에러 객체를 분기 처리하기 쉽게 변환해주는 과정도 필요할 것 입니다.
 
-## 코인 에러 객체 정의
+# 코인 에러 객체 정의
+
+### KOIN_WEB_RECODE 의 경우
 
 - APIClient에서 axios 요청 시, 오류가 발생하면 응답과 코인 에러 객체가 함께 있는지 확인하는 로직을 추가합니다.
 ```ts
@@ -48,7 +50,7 @@ private isAxiosErrorWithResponseData(error: AxiosError<KoinError>) {
 - 이렇게 정의된 오류 객체들을 처리할 수 있도록, 이를 throw 해줍니다.
 ```ts
 // error 를 경우에 따라 KoinError와 AxiosError 로 반환합니다.
-  private normalizeError(error: AxiosError<KoinError>): KoinError | CustomAxiosError {
+  private createKoinErrorFromAxiosError(error: AxiosError<KoinError>): KoinError | CustomAxiosError {
     //KoinError일 때
     if (this.isAxiosErrorWithResponseData(error)) {
       const koinError = error.response!;
@@ -67,7 +69,53 @@ private isAxiosErrorWithResponseData(error: AxiosError<KoinError>) {
   }
 ```
 
- ### Koin 유틸 함수 정의
+### KOIN_OWNER_WEB의 경우
+- KOIN_OWNER_WEB은 오류 응답 처리를 담당하는 함수 `isAxiosErrorWithResponseData`는 동일하지만, 오류를 처리하는 방식에서 약간의 차이가 있습니다.
+- OWNER에서는 기본적으로 axios로 요청하는 모든 응답에 관해 `client.interceptors.response` [메서드](https://axios-http.com/kr/docs/interceptors)를 활용하여 응답 처리를 진행하고 있습니다.
+- 따라서, 각각의 client interceptor 단에서 통일하여 에러 검증을 진행해주었습니다.
+
+```ts
+// createKoinErrorFromAxiosError 함수를 분리하여 axios 오류를 KOIN 오류로 변환
+function createKoinErrorFromAxiosError(error: AxiosError<KoinError>): KoinError | CustomAxiosError {
+  if (isAxiosErrorWithResponseData(error)) {
+    const koinError = error.response!;
+    return {
+      type: 'koin-error',
+      status: koinError.status,
+      code: koinError.data.code,
+      message: koinError.data.message,
+    };
+  }
+  return {
+    type: 'axios-error',
+    ...error,
+  };
+}
+
+
+//각각의 client에서 에러 검증 로직을 추가합니다.
+client.interceptors.response.use(
+  (response) => response,
+  async (error) => createKoinErrorFromAxiosError(error),
+);
+
+accessClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    ...
+    return createKoinErrorFromAxiosError(error);
+  },
+);
+
+multipartClient.interceptors.response.use(
+  (response) => response,
+  async (error) => createKoinErrorFromAxiosError(error),
+);
+```
+
+
+
+## Koin 유틸 함수 정의
 
 - 클라이언트 측에서 코인 에러와 서버 에러를 구별할 수 없기 때문에, 유틸리티 함수 `isKoinError`를 정의하여 이를 확인합니다.
 - 에러는 기본적으로 `unknown` 으로 간주되기 때문에, error의 타입을 `KoinError`로 강제하고 type을 검사해줍니다.
@@ -83,7 +131,7 @@ export function isKoinError(error: unknown): error is KoinError {
 }
 ```
 
-### Usage Example
+## Usage Example
 - 클라이언트쪽으로 throw 된 에러는 다음과 같은 형태가 될 것 입니다. 
 <img width="593" alt="image" src="https://github.com/BCSDLab/KOIN_WEB_RECODE/assets/101982606/e43226e0-51da-45f9-9aef-7f630c8e3cb3">
 
