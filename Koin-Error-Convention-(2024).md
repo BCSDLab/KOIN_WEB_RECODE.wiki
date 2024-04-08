@@ -137,6 +137,7 @@ export function isKoinError(error: unknown): error is KoinError {
 
 
 - 이렇게 검증된 에러의 사용 예시는 다음과 같습니다.
+### Koin 서버 에러일 경우
 
 ```ts
 const useLogin = (state: IsAutoLogin) => {
@@ -147,6 +148,22 @@ const useLogin = (state: IsAutoLogin) => {
         if (error.status === 403) showToast('error', error.message || '인증되지 않은 이메일입니다.');
         if (error.status === 422) showToast('error', error.message || '로그인 조건이 다릅니다.');
       } else {
+       ...
+      }
+    },
+  });
+```
+- 아직 에러 코드가 number 형태로 제공되어 구분이 불분명하기 때문에, 일단은 status를 기준으로 에러 분기 처리를 진행했습니다.
+- 일반적으로 스웨거에 명시된 에러 코드들을 모두 처리하는것을 권장드립니다.
+
+### Koin 서버 에러가 아닐 경우
+```ts
+const useLogin = (state: IsAutoLogin) => {
+...
+    onError: (error) => {
+      if (isKoinError(error)) {
+        ...
+      } else {
          //코인 서버 에러가 아닌 경우, 클라이언트 에러 보고
          sendClientError(error);
          showToast('error', '로그인에 실패했습니다.');
@@ -154,8 +171,21 @@ const useLogin = (state: IsAutoLogin) => {
     },
   });
 ```
-- 아직 에러 코드가 number 형태로 제공되어 구분이 불분명하기 때문에, 일단은 status를 기준으로 에러 분기 처리를 진행했습니다.
-- 일반적으로 스웨거에 명시된 에러 코드들을 모두 처리하는것을 권장드립니다.
+- 유틸 함수인 `sendClientError()`를 통해 에러가 슬랙 알림으로 연동되며, 사용자에게도 에러가 발생했음을 보고합니다.
+- `sendClientError()`정의는 다음과 같습니다.
+
+```ts
+export const sendClientError = (error: unknown) => {
+  const url = window.location.href;
+  ...
+  axios.post('https://slack-notice-api', {
+    url,
+    error: deserializedError,
+  });
+};
+```
+- `sendClientError()`를 코인 에러 보고 이외에 에러 알림 연동을 유동적으로 사용할 수 있도록 유틸 함수 형태로 정의했습니다.
+
 
 ## 기대효과
 
