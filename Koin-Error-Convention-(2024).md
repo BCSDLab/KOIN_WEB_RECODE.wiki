@@ -146,14 +146,16 @@ const useLogin = (state: IsAutoLogin) => {
         if (error.status === 401) showToast('error', error.message || '로그인 인증에 실패했습니다.');
         if (error.status === 403) showToast('error', error.message || '인증되지 않은 이메일입니다.');
         if (error.status === 422) showToast('error', error.message || '로그인 조건이 다릅니다.');
+      } else {
+         //코인 서버 에러가 아닌 경우, 클라이언트 에러 보고
+         sendClientError(error);
+         showToast('error', '로그인에 실패했습니다.');
       }
-      //클라이언트 에러 or 네트워크 에러 처리
-      showToast('error', error.message || '서버 에러가 발생했습니다.');
     },
   });
 ```
 - 아직 에러 코드가 number 형태로 제공되어 구분이 불분명하기 때문에, 일단은 status를 기준으로 에러 분기 처리를 진행했습니다.
-- 일반적으로 스웨거에 명시된 에러 코드들을 모두 처리하는것을 권장드립니다. 
+- 일반적으로 스웨거에 명시된 에러 코드들을 모두 처리하는것을 권장드립니다.
 
 ## 기대효과
 
